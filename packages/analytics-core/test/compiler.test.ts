@@ -1,6 +1,7 @@
 import {
   compileDateExpression,
   compileFilter,
+  compileFilterValueOptionsQuery,
   compileMetricExpression,
   compileVisualQuery,
   quoteIdentifier,
@@ -43,6 +44,17 @@ describe('query compiler', () => {
     expect(result.sql).toContain('"region" = ?');
     expect(result.sql).not.toContain(injection);
     expect(result.parameters).toEqual([injection]);
+  });
+
+  it('compiles a validated and bounded filter-value dropdown query', () => {
+    const result = compileFilterValueOptionsQuery(dataset, 'region', 100);
+    expect(result.sql).toContain('SELECT "region" AS "value", COUNT(*) AS "count"');
+    expect(result.sql).toContain(`FROM "${dataset.internalTableName}"`);
+    expect(result.sql).toContain('WHERE "region" IS NOT NULL');
+    expect(result.sql).toContain('LIMIT 100');
+    expect(result.parameters).toEqual([]);
+    expect(() => compileFilterValueOptionsQuery(dataset, 'missing')).toThrow(/Unknown field/);
+    expect(() => compileFilterValueOptionsQuery(dataset, 'region', 501)).toThrow(/between 1 and 500/);
   });
 
   it('compiles inclusion, ranges, and null filters', () => {

@@ -10,10 +10,12 @@ export function CalculationInspector({
   dataset,
   visual,
   execution,
+  compact = false,
 }: {
   dataset: Dataset;
   visual: VisualDefinition;
   execution: QueryExecution;
+  compact?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
   const [showData, setShowData] = useState(false);
@@ -25,8 +27,11 @@ export function CalculationInspector({
   return (
     <Dialog.Root>
       <Dialog.Trigger asChild>
-        <button className="btn-secondary" data-testid="open-inspector">
-          <FileSearch size={17} /> How was this calculated?
+        <button
+          className={compact ? 'inline-flex items-center gap-1 font-semibold text-forge-700 hover:underline' : 'btn-secondary'}
+          data-testid="open-inspector"
+        >
+          <FileSearch size={compact ? 14 : 17} /> {compact ? 'Inspect' : 'How was this calculated?'}
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
@@ -100,7 +105,10 @@ export function CalculationInspector({
             <section className="grid gap-5 md:grid-cols-2">
               <div>
                 <h3 className="section-title">Bound parameters</h3>
-                <pre className="mt-3 min-h-24 rounded-xl bg-slate-100 p-4 text-xs text-slate-700">
+                <pre
+                  className="mt-3 min-h-24 rounded-xl bg-slate-100 p-4 text-xs text-slate-700"
+                  data-testid="bound-parameters"
+                >
                   {JSON.stringify(execution.compiled.parameters, null, 2)}
                 </pre>
               </div>

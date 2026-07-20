@@ -2,7 +2,7 @@
 
 ## Project purpose
 
-MetricForge is a local-first business-intelligence workbench for building dashboards that users can explain and trust. The current milestone delivers real browser-local ingestion, DuckDB-Wasm profiling and querying, a metadata-driven visual builder, Vega-Lite charts, and a deterministic calculation inspector.
+MetricForge is a local-first business-intelligence workbench for building dashboards that users can explain and trust. The verified implementation includes browser-local ingestion, DuckDB-Wasm profiling and querying, a metadata-driven visual builder, Vega-Lite charts, deterministic calculation inspectors, persisted dashboards, and real cross-filter interactions.
 
 ## Architecture
 
@@ -48,6 +48,8 @@ Every behavior change needs meaningful coverage. Query/compiler security, schema
 - **Calculation inspector**: provenance view containing generated SQL, parameters, source fields, runtime facts, explanations, and warnings.
 - **Quality warning**: deterministic, evidence-backed advisory; never an automatic query rewrite.
 - **Grain**: fields that identify the meaning of one row.
+- **Dashboard tile**: a persisted visual definition or explanatory text block with a grid layout record.
+- **Interaction filter**: a validated mark selection propagated to eligible peer visuals but not its originating tile.
 
 ## Security rules
 
@@ -61,4 +63,4 @@ Every behavior change needs meaningful coverage. Query/compiler security, schema
 
 ## Current milestone
 
-Milestones 0–2: foundation, local analytics/profiling, visual builder, generated SQL, chart rendering, and calculation inspector. Dashboard persistence/interactions, governed metric editing, advanced warnings, fiscal calendars/targets, and the optional API remain deliberately out of scope until Milestone 3+.
+Milestones 0–3 are complete: foundation, local analytics/profiling, visual builder, generated SQL, chart rendering, calculation inspection, dashboard persistence, tile lifecycle, JSON portability, presentation mode, and cross-filter interactions. Milestone 4 is next: governed metric editing and the expanded warning engine. Fiscal calendars/targets and the optional API remain later milestones.

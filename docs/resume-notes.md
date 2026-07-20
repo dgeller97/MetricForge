@@ -9,6 +9,7 @@ MetricForge is a browser-local business-intelligence workbench that profiles use
 - Architected a strict-TypeScript analytics platform using React, DuckDB-Wasm, Apache Arrow, Vega-Lite, Zod, and a framework-free compiler package, enabling real CSV/Parquet profiling and SQL-backed visualization entirely in the browser.
 - Designed an allowlisted metadata-to-SQL compiler with quoted identifiers, bound filter parameters, stable aliases, safe-division ASTs, result caps, and injection tests, pairing every visualization with deterministic calculation provenance.
 - Built a fixed-seed 13.5K-row commerce test corpus containing duplicate grain, repeated order totals, non-additive rates, nulls, high cardinality, and incomplete periods; implemented evidence-backed aggregation warnings and accessible analytical UI states.
+- Delivered a versioned, IndexedDB-backed dashboard canvas with movable/resizable tiles, validated JSON migrations, mark-driven cross-filter propagation, origin exclusion, and browser-reload restoration without persisting raw customer data.
 
 ## Technical challenges solved
 
@@ -16,6 +17,7 @@ MetricForge is a browser-local business-intelligence workbench that profiles use
 - Separated visual metadata, query compilation, execution, and rendering for testability and security.
 - Normalized Arrow values across a worker boundary and exposed execution evidence without fabricating telemetry.
 - Balanced dense desktop analytics controls with keyboard-accessible assignment and Radix dialog semantics.
+- Kept dashboard interactions explainable by representing mark selections as validated filter metadata and recompiling every peer query through the same parameterized SQL boundary.
 
 ## Interview talking points
 
@@ -27,4 +29,4 @@ MetricForge is a browser-local business-intelligence workbench that profiles use
 
 ## Honest limitations
 
-Current completion stops after Milestone 2. Dashboards, persistence, cross-filtering, metric-authoring UI, fiscal/target calculations, and the optional API are documented backlog. Profiling favors accuracy over large-file sampling optimizations, and the initial bundle is heavier than desired.
+Current completion stops after Milestone 3. Governed metric-authoring UI, the expanded warning engine, fiscal/target calculations, and the optional API are documented backlog. Profiling favors accuracy over large-file sampling optimizations, uploaded bytes must be reselected after reload, and the initial DuckDB/Vega bundle is heavier than desired.

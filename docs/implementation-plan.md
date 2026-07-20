@@ -41,7 +41,7 @@ Acceptance criteria:
 - Aggregation/filter changes alter SQL and results.
 - Compiler, renderer, and vertical-slice tests pass.
 
-## Milestone 3 — Dashboards and interactions (⬜)
+## Milestone 3 — Dashboards and interactions (✅)
 
 Tasks: grid canvas, tile lifecycle, text tiles, presentation mode, IndexedDB save/restore, JSON migration/import/export, interaction filters, pills, origin exclusion, and reset.
 
@@ -71,9 +71,11 @@ Acceptance criteria: API and CI pass; clean-clone demo is documented and reprodu
 
 ## Current delivery checklist
 
-- [x] Repository inspected (empty workspace).
+- [x] Existing Milestones 0–2 repository and Git state inspected; the verified baseline was preserved before Milestone 3 changes.
 - [x] Engineering guide and persistent product/architecture/decision documentation created.
 - [x] Milestone 0 acceptance criteria verified: sample generation, dev server, tests, and production build pass.
 - [x] Milestone 1 acceptance criteria verified: browser-local sample ingestion/profile and file-loading code paths are functional with visible errors.
 - [x] Milestone 2 acceptance criteria verified: Revenue by Region, inspector SQL, aggregation warning, and browser tests pass.
-- [x] Lint, typecheck, 20 Vitest tests, 3 Playwright tests, sample generation, and production build recorded as passing on 2026-07-20.
+- [x] Milestone 3 acceptance criteria verified: peer cross-filtering/origin exclusion, interaction reset, tile lifecycle, presentation mode, and IndexedDB reload restoration pass.
+- [x] Dashboard imports are versioned, migrated, validated, and checked against the active dataset fingerprint.
+- [x] Lint, typecheck, 30 Vitest tests, 8 Playwright tests, sample generation, and production build recorded as passing on 2026-07-20.
