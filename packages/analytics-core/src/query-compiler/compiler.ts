@@ -26,6 +26,13 @@ export interface CompiledQuery {
   warnings: string[];
 }
 
+export interface CompiledFilterValueOptionsQuery {
+  sql: string;
+  parameters: [];
+  field: string;
+  limit: number;
+}
+
 export function quoteIdentifier(identifier: string): string {
   if (identifier.includes('\0')) throw new Error('Identifiers cannot contain null bytes.');
   return `"${identifier.replaceAll('"', '""')}"`;
@@ -35,6 +42,29 @@ function requireField(dataset: Dataset, name: string) {
   const field = dataset.fields.find((candidate) => candidate.physicalName === name);
   if (!field) throw new Error(`Unknown field: ${name}`);
   return field;
+}
+
+export function compileFilterValueOptionsQuery(
+  dataset: Dataset,
+  fieldName: string,
+  limit = 250,
+): CompiledFilterValueOptionsQuery {
+  requireField(dataset, fieldName);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 500)
+    throw new Error('Filter value option limits must be an integer between 1 and 500.');
+  const field = quoteIdentifier(fieldName);
+  const table = quoteIdentifier(dataset.internalTableName);
+  return {
+    sql: `SELECT ${field} AS "value", COUNT(*) AS "count"
+FROM ${table}
+WHERE ${field} IS NOT NULL
+GROUP BY 1
+ORDER BY 2 DESC, 1 ASC
+LIMIT ${limit}`,
+    parameters: [],
+    field: fieldName,
+    limit,
+  };
 }
 
 export function compileDateExpression(field: string, grain: VisualDefinition['dateGrain']): string {

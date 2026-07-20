@@ -6,14 +6,16 @@ import {
   Database,
   Hash,
   LoaderCircle,
+  LayoutDashboard,
   Play,
   Search,
   Sigma,
   Sparkles,
   X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  compileFilterValueOptionsQuery,
   compileVisualQuery,
   evaluateVisualQuality,
   recommendChart,
@@ -22,7 +24,7 @@ import {
   type Filter,
 } from '@metricforge/analytics-core';
 import { analyticsEngine } from '../../lib/duckdb';
-import { titleCase } from '../../lib/format';
+import { formatValue, titleCase } from '../../lib/format';
 import { useWorkspace } from '../../state/workspace';
 import { CalculationInspector } from './CalculationInspector';
 import { ChartView } from './ChartView';
@@ -43,7 +45,14 @@ const aggregations: Array<{ value: Aggregation; label: string }> = [
   { value: 'countDistinct', label: 'Count distinct' },
 ];
 
-export function VisualBuilder() {
+type FilterValue = string | number | boolean;
+type FilterValueOption = { key: string; value: FilterValue };
+
+function filterValueKey(value: FilterValue): string {
+  return JSON.stringify([typeof value, value]);
+}
+
+export function VisualBuilder({ onOpenDashboard }: { onOpenDashboard: () => void }) {
   const {
     dataset,
     visual,
@@ -53,10 +62,18 @@ export function VisualBuilder() {
     updateVisual,
     setExecution,
     setQueryStatus,
+    editingTileId,
+    addVisualToDashboard,
+    cancelEditingTile,
   } = useWorkspace();
   const [search, setSearch] = useState('');
   const [filterField, setFilterField] = useState('');
   const [filterValue, setFilterValue] = useState('');
+  const [filterValueOptions, setFilterValueOptions] = useState<FilterValueOption[]>([]);
+  const [filterValueStatus, setFilterValueStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>(
+    'idle',
+  );
+  const [filterValueError, setFilterValueError] = useState<string | null>(null);
   const fields = useMemo(
     () =>
       dataset?.fields.filter((field) =>
@@ -64,8 +81,43 @@ export function VisualBuilder() {
       ) ?? [],
     [dataset, search],
   );
+  useEffect(() => {
+    if (!dataset || !filterField) return;
+    let cancelled = false;
+    const compiled = compileFilterValueOptionsQuery(dataset, filterField);
+    void analyticsEngine
+      .execute(compiled.sql, compiled.parameters)
+      .then((rows) => {
+        if (cancelled) return;
+        const options = rows.flatMap((row): FilterValueOption[] => {
+          const value = row.value;
+          return typeof value === 'string' ||
+            typeof value === 'number' ||
+            typeof value === 'boolean'
+            ? [{ key: filterValueKey(value), value }]
+            : [];
+        });
+        setFilterValueOptions(options);
+        setFilterValueStatus('ready');
+      })
+      .catch((lookupError: unknown) => {
+        if (cancelled) return;
+        setFilterValueStatus('error');
+        setFilterValueError(
+          lookupError instanceof Error
+            ? lookupError.message
+            : 'Filter values could not be loaded.',
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [dataset, filterField]);
   if (!dataset) return null;
   const activeDataset = dataset;
+  const selectedFilterField = activeDataset.fields.find(
+    (candidate) => candidate.physicalName === filterField,
+  );
   const recommendation = recommendChart(activeDataset, visual);
   function assign(fieldName: string, role: 'dimension' | 'measure') {
     const field = activeDataset.fields.find((candidate) => candidate.physicalName === fieldName);
@@ -108,15 +160,20 @@ export function VisualBuilder() {
   }
   function addFilter() {
     if (!filterField || !filterValue) return;
-    const field = activeDataset.fields.find((candidate) => candidate.physicalName === filterField);
-    const parsed = field?.role === 'measure' ? Number(filterValue) : filterValue;
+    const selected = filterValueOptions.find((option) => option.key === filterValue);
+    if (!selected) return;
     const filter: Filter = {
       field: filterField,
       operator: 'eq',
-      value: Number.isNaN(parsed) ? filterValue : parsed,
+      value: selected.value,
     };
     updateVisual({ filters: [...visual.filters, filter] });
     setFilterValue('');
+  }
+  function saveToDashboard() {
+    if (!execution) return;
+    const tileId = addVisualToDashboard();
+    if (tileId) onOpenDashboard();
   }
   return (
     <main className="workspace-content">
@@ -149,6 +206,26 @@ export function VisualBuilder() {
             )}{' '}
             Run query
           </button>
+          <button
+            className="btn-secondary"
+            disabled={!execution || queryStatus !== 'success'}
+            onClick={saveToDashboard}
+            data-testid="add-to-dashboard"
+          >
+            <LayoutDashboard size={17} />
+            {editingTileId ? 'Update dashboard tile' : 'Add to dashboard'}
+          </button>
+          {editingTileId && (
+            <button
+              className="text-sm font-semibold text-slate-500 hover:text-ink"
+              onClick={() => {
+                cancelEditingTile();
+                onOpenDashboard();
+              }}
+            >
+              Cancel edit
+            </button>
+          )}
         </div>
       </header>
       <div className="grid min-h-0 flex-1 grid-cols-[260px_minmax(420px,1fr)_300px] overflow-hidden">
@@ -490,7 +567,14 @@ export function VisualBuilder() {
                 <select
                   aria-label="Filter field"
                   value={filterField}
-                  onChange={(event) => setFilterField(event.target.value)}
+                  onChange={(event) => {
+                    const nextField = event.target.value;
+                    setFilterField(nextField);
+                    setFilterValue('');
+                    setFilterValueOptions([]);
+                    setFilterValueStatus(nextField ? 'loading' : 'idle');
+                    setFilterValueError(null);
+                  }}
                 >
                   <option value="">Choose field</option>
                   {dataset.fields.map((field) => (
@@ -500,21 +584,47 @@ export function VisualBuilder() {
                   ))}
                 </select>
                 <div className="flex gap-2">
-                  <input
+                  <select
                     aria-label="Filter equals value"
                     className="min-w-0 flex-1"
                     value={filterValue}
                     onChange={(event) => setFilterValue(event.target.value)}
-                    placeholder="Equals value"
-                  />
+                    disabled={!filterField || filterValueStatus === 'loading'}
+                  >
+                    <option value="">
+                      {!filterField
+                        ? 'Choose field first'
+                        : filterValueStatus === 'loading'
+                          ? 'Loading values...'
+                          : filterValueOptions.length
+                            ? 'Choose equals value'
+                            : 'No values available'}
+                    </option>
+                    {filterValueOptions.map((option) => (
+                      <option key={option.key} value={option.key}>
+                        {formatValue(option.value, selectedFilterField?.semanticType)}
+                      </option>
+                    ))}
+                  </select>
                   <button
                     className="btn-secondary px-3"
                     disabled={!filterField || !filterValue}
                     onClick={addFilter}
+                    data-testid="add-filter"
                   >
                     Add
                   </button>
                 </div>
+                {selectedFilterField && selectedFilterField.distinctCount > 250 && (
+                  <p className="text-[11px] leading-4 text-slate-400">
+                    Showing the 250 most common values.
+                  </p>
+                )}
+                {filterValueError && (
+                  <p className="text-[11px] leading-4 text-red-600" role="alert">
+                    {filterValueError}
+                  </p>
+                )}
               </div>
             </div>
           </div>

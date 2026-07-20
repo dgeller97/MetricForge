@@ -5,7 +5,7 @@ import { useWorkspace } from '../../state/workspace';
 
 export function DatasetLoader() {
   const inputRef = useRef<HTMLInputElement>(null);
-  const { sourceStatus, setDataset, setSourceStatus } = useWorkspace();
+  const { sourceStatus, pendingDashboard, setDataset, setSourceStatus } = useWorkspace();
 
   async function loadSample() {
     setSourceStatus('loading');
@@ -77,6 +77,13 @@ export function DatasetLoader() {
             <p className="mt-2 text-sm leading-6 text-slate-600">
               The sample includes 10,000+ order lines and intentional analytical traps.
             </p>
+            {pendingDashboard && (
+              <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-800">
+                <strong className="block">Source file must be reloaded</strong>
+                {pendingDashboard.name} expects {pendingDashboard.datasetName}. Choose the matching
+                file; MetricForge will verify its fingerprint before restoring the dashboard.
+              </div>
+            )}
             <button
               className="btn-primary mt-8 w-full justify-center py-3"
               disabled={loading}

@@ -1,15 +1,61 @@
-import { BarChart3, Database, Hammer, LogOut, ShieldCheck } from 'lucide-react';
-import { useState } from 'react';
+import { BarChart3, Database, Hammer, LayoutDashboard, LogOut, ShieldCheck } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { DashboardView } from '../features/dashboards/DashboardView';
 import { DatasetLoader } from '../features/datasets/DatasetLoader';
 import { ProfileView } from '../features/profiling/ProfileView';
 import { VisualBuilder } from '../features/visual-builder/VisualBuilder';
+import { loadLastDashboard } from '../lib/dashboard-persistence';
+import { analyticsEngine } from '../lib/duckdb';
 import { useWorkspace } from '../state/workspace';
 
-type View = 'profile' | 'builder';
+type View = 'profile' | 'builder' | 'dashboard';
 
 export function App() {
   const [view, setView] = useState<View>('profile');
-  const { dataset, sourceStatus, error, reset } = useWorkspace();
+  const {
+    dataset,
+    sourceStatus,
+    error,
+    reset,
+    setDataset,
+    setSourceStatus,
+    setPendingDashboard,
+  } = useWorkspace();
+
+  useEffect(() => {
+    if (typeof indexedDB === 'undefined') return;
+    let cancelled = false;
+    void loadLastDashboard()
+      .then(async (saved) => {
+        if (!saved || cancelled) return;
+        if (saved.datasetSourceType !== 'sample') {
+          setPendingDashboard(saved);
+          return;
+        }
+        setSourceStatus('loading');
+        const source = await analyticsEngine.loadSample();
+        if (cancelled) return;
+        if (source.dataset.fileFingerprint !== saved.datasetFingerprint) {
+          setSourceStatus('error', 'The bundled sample no longer matches the saved dashboard.');
+          return;
+        }
+        setPendingDashboard(saved);
+        setDataset(source.dataset, source.preview);
+        setView('dashboard');
+      })
+      .catch((restoreError: unknown) => {
+        if (!cancelled)
+          setSourceStatus(
+            'error',
+            restoreError instanceof Error
+              ? `Saved dashboard could not be restored: ${restoreError.message}`
+              : 'Saved dashboard could not be restored.',
+          );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [setDataset, setPendingDashboard, setSourceStatus]);
   if (!dataset)
     return (
       <div>
@@ -42,6 +88,13 @@ export function App() {
           <NavButton label="Build" active={view === 'builder'} onClick={() => setView('builder')}>
             <BarChart3 size={20} />
           </NavButton>
+          <NavButton
+            label="Dashboard"
+            active={view === 'dashboard'}
+            onClick={() => setView('dashboard')}
+          >
+            <LayoutDashboard size={20} />
+          </NavButton>
         </nav>
         <div className="mt-auto flex flex-col items-center gap-3">
           <div
@@ -63,7 +116,13 @@ export function App() {
           </button>
         </div>
       </aside>
-      {view === 'profile' ? <ProfileView /> : <VisualBuilder />}
+      {view === 'profile' ? (
+        <ProfileView />
+      ) : view === 'builder' ? (
+        <VisualBuilder onOpenDashboard={() => setView('dashboard')} />
+      ) : (
+        <DashboardView onEditVisual={() => setView('builder')} />
+      )}
     </div>
   );
 }

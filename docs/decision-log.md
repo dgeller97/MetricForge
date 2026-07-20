@@ -43,3 +43,15 @@
 **Decision:** Do not add inactive dashboard, metric-editor, fiscal/target, or API controls during Milestones 0–2.
 
 **Why:** The current delivery explicitly values a fully working vertical slice and prohibits misleading placeholders.
+
+## D008 — Persist definitions, not datasets or query results
+
+**Decision:** Store versioned dashboard metadata in IndexedDB through Dexie, but keep raw upload bytes and query result caches out of persisted dashboard records.
+
+**Why:** This preserves the browser-local privacy boundary, keeps saved configurations portable and reviewable, and prevents stale analytical output from being presented as current. Fingerprints reconnect uploaded sources; the bundled sample can be deterministically reloaded.
+
+## D009 — Model cross-filters as compiler inputs
+
+**Decision:** A mark click creates validated interaction-filter metadata. Pure core logic excludes the originating tile and merges filters into peer visual definitions before invoking the existing central compiler.
+
+**Why:** Dashboard interactions inherit the same field validation, identifier quoting, parameter binding, limits, explanations, and inspector provenance as manually configured filters.
